@@ -58,6 +58,11 @@ def create_base_parser(description: str = "") -> argparse.ArgumentParser:
         action="store_true",
         help="Skip interactive confirmation prompts.",
     )
+    parser.add_argument(
+        "--version",
+        action="store_true",
+        help="Show version and exit.",
+    )
 
     # Pagination / concurrency
     parser.add_argument(

@@ -3,15 +3,22 @@
 Loads profile-based credentials from:
     ~/.config/mycli/<tool_name>-creds.toml
 
-Structure:
+Supported key types (all are arbitrary key=value, no schema enforcement):
+    - Basic auth:  username / password
+    - Token auth:  token, api_key, bearer_token, access_token, secret
+    - Mixed:       username + api_key, token + endpoint, etc.
+
+Example:
     [default]
     endpoint = "https://example.com"
-    username = "admin"
-    password = "secret"
+    api_key = "sk-abc123"
 
-    [monitoring]
-    endpoint = "https://monitoring.example.com"
-    api_key = "..."
+    [staging]
+    username = "admin"
+    password = "..."
+
+    [with-token]
+    token = "jwt-or-oauth-token"
 
 Env-var override: MYCLI_<TOOL>_CRED_PROFILE
   e.g. OPENSEARCH_CRED_PROFILE=monitoring
@@ -32,7 +39,9 @@ except ImportError:
     import tomli as tomllib  # type: ignore[import-not-found, no-redef]
 
 
-CRED_DIR = Path(os.environ.get("MYCLI_CONFIG_DIR", str(Path.home() / ".config" / "mycli")))
+def _cred_dir() -> Path:
+    """Return the credential directory, resolved at call time."""
+    return Path(os.environ.get("MYCLI_CONFIG_DIR", str(Path.home() / ".config" / "mycli")))
 
 
 def _read_toml(path: Path) -> dict[str, Any]:
@@ -86,18 +95,26 @@ def load_creds(tool_name: str, profile: str | None = None) -> dict[str, Any]:
         return vault_creds
 
     # Layer 2: creds file
-    cred_path = CRED_DIR / f"{tool_name}-creds.toml"
+    cred_path = _cred_dir() / f"{tool_name}-creds.toml"
     file_data = _read_toml(cred_path)
     file_creds = file_data.get(profile, {})
 
     # Layer 3: env var override (key-by-key, highest priority)
+    # Collect all env vars with this tool's prefix — they override or add
     env_prefix = f"MYCLI_{tool_name.upper()}_CRED_"
     env_creds: dict[str, Any] = {}
-    for key, value in file_creds.items():
+    for key in file_creds:
         env_key = f"{env_prefix}{key.upper()}"
         env_val = os.environ.get(env_key)
         if env_val is not None:
             env_creds[key] = env_val
+
+    # Also scan env for any MYCLI_<TOOL>_CRED_* vars not in the file
+    for env_key, env_val in os.environ.items():
+        if env_key.startswith(env_prefix) and env_key != f"{env_prefix}PROFILE":
+            file_key = env_key[len(env_prefix):].lower()
+            if file_key not in env_creds:
+                env_creds[file_key] = env_val
 
     # Merge: file creds ← env overrides (env wins)
     merged: dict[str, Any] = {}
@@ -109,9 +126,10 @@ def load_creds(tool_name: str, profile: str | None = None) -> dict[str, Any]:
 
 def ensure_creds_file(tool_name: str, profile: str = "default") -> Path:
     """Ensure the creds file exists; create it with a default profile if absent."""
-    cred_path = CRED_DIR / f"{tool_name}-creds.toml"
+    import tomli_w
+
+    cred_path = _cred_dir() / f"{tool_name}-creds.toml"
     if not cred_path.exists():
-        import tomli_w  # type: ignore[import-not-found]
-        CRED_DIR.mkdir(parents=True, exist_ok=True)
+        _cred_dir().mkdir(parents=True, exist_ok=True)
         tomli_w.dump({profile: {}}, open(cred_path, "w"))
     return cred_path
