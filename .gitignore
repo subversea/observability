@@ -1,0 +1,20 @@
+# macOS resource fork artifacts
+._*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# VCS
+.git/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo

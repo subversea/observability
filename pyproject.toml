@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mycli"
+version = "0.1.0"
+description = "Shared CLI tool library and tools"
+requires-python = ">=3.10"
+dependencies = [
+    "tomli-w>=1.0",  # for config/creds file writing
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+opensearch-query = "mycli.tools.opensearch_query:main"
+opentelemetry-query = "mycli.tools.opentelemetry_query:main"
+
+[tool.setuptools.packages.find]
+include = ["mycli*"]
