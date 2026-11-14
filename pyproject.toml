@@ -8,13 +8,16 @@ version = "0.1.0"
 description = "Shared CLI tool library and tools"
 requires-python = ">=3.10"
 dependencies = [
-    "tomli-w>=1.0",  # for config/creds file writing
+    "tomli-w>=1.0",   # for config/creds file writing
+    "pyyaml>=6.0",    # for YAML manifest parsing
+    "requests>=2.28", # for HTTP requests to OpenSearch
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
 
 [project.scripts]
+alert-manager = "mycli.tools.alert_manager:main"
 opensearch-query = "mycli.tools.opensearch_query:main"
 opentelemetry-query = "mycli.tools.opentelemetry_query:main"
 
