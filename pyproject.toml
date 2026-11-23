@@ -23,3 +23,10 @@ opentelemetry-query = "mycli.tools.opentelemetry_query:main"
 
 [tool.setuptools.packages.find]
 include = ["mycli*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -m 'not live'"
+markers = [
+    "live: hits a real OpenSearch cluster (run with: pytest -m live)",
+]

@@ -1,0 +1,61 @@
+name: "pve-high-cpu-alert"
+description: "Alert when Proxmox host CPU usage exceeds threshold"
+enabled: true
+severity: "warning"
+index: "pve-logs-*"
+schedule:
+  interval: 5
+  unit: "minutes"
+
+triggers:
+  - name: "high-cpu"
+    severity: "critical"
+    threshold: 90
+    operator: "greater_than"
+    query: |
+      {
+        "size": 0,
+        "query": {
+          "bool": {
+            "filter": [
+              {
+                "range": {
+                  "cpu_usage_pct": {
+                    "gte": 90
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    notifications:
+      channels:
+        - "pagerduty-ops"
+        - "discord-alerts"
+
+  - name: "medium-cpu"
+    severity: "warning"
+    threshold: 70
+    operator: "greater_than"
+    query: |
+      {
+        "size": 0,
+        "query": {
+          "bool": {
+            "filter": [
+              {
+                "range": {
+                  "cpu_usage_pct": {
+                    "gte": 70,
+                    "lt": 90
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    notifications:
+      channels:
+        - "discord-alerts"

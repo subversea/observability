@@ -1,6 +1,9 @@
 # macOS resource fork artifacts
 ._*
 
+# Ad-hoc log-export test data
+day.csv
+
 # Python
 __pycache__/
 *.pyc

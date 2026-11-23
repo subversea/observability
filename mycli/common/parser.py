@@ -7,8 +7,11 @@ add_arguments() to build each tool's argparse.ArgumentParser.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from typing import Any
+
+from mycli.common.version import get_version
 
 
 FORMAT_CHOICES = ("json", "table", "csv")
@@ -60,7 +63,8 @@ def create_base_parser(description: str = "") -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--version",
-        action="store_true",
+        action="version",
+        version=f"%(prog)s (mycli) {get_version()}",
         help="Show version and exit.",
     )
 
@@ -68,14 +72,22 @@ def create_base_parser(description: str = "") -> argparse.ArgumentParser:
     parser.add_argument(
         "--limit",
         type=int,
-        default=10,
-        help="Maximum number of results to return (default: %(default)s).",
+        default=None,
+        help=(
+            "Maximum number of results. Resolution order: --limit flag, "
+            "$MYCLI_LIMIT env var, tool config default_limit, then 10. "
+            "0 or negative means unlimited (pair with --scroll)."
+        ),
     )
     parser.add_argument(
         "--threads",
         type=int,
-        default=1,
-        help="Number of concurrent threads (default: %(default)s).",
+        default=None,
+        help=(
+            "Number of concurrent threads. Resolution order: --threads flag, "
+            "$MYCLI_THREADS (or $OPENSEARCH_THREADS) env var, tool config "
+            "default_threads, then 1."
+        ),
     )
     parser.add_argument(
         "--timeout",
@@ -139,3 +151,56 @@ class BaseParser:
     def main(self, argv: list[str] | None = None) -> int:
         args = self.parse(argv)
         return self.run(args)
+
+    @staticmethod
+    def _resolve_int(
+        flag_value: int | None,
+        env_per_tool: str | None,
+        env_global: str,
+        config: dict | None,
+        config_key: str,
+        default: int,
+    ) -> int:
+        """Resolution: flag > $TOOL_SPECIFIC_ENV > $MYCLI_ENV > config > default.
+
+        A per-tool env var (e.g. OPENSEARCH_LIMIT) overrides the shared
+        MYCLI_* env var so a single tool can be tuned without disturbing
+        the others, even while they ship bundled.
+        """
+        if flag_value is not None:
+            return flag_value
+        if env_per_tool:
+            env = os.environ.get(env_per_tool, "").strip()
+            if env:
+                return int(env)
+        env = os.environ.get(env_global, "").strip()
+        if env:
+            return int(env)
+        if config and config.get(config_key) is not None:
+            return int(config[config_key])
+        return default
+
+    @classmethod
+    def resolve_limit(
+        cls, args: argparse.Namespace, config: dict | None = None,
+        env_per_tool: str | None = None,
+    ) -> int:
+        """Resolve result limit: flag > $OPENSEARCH_LIMIT > $MYCLI_LIMIT >
+        config default_limit > 10. Values <= 0 mean "unlimited"."""
+        return cls._resolve_int(
+            args.limit, env_per_tool, "MYCLI_LIMIT", config,
+            "default_limit", 10,
+        )
+
+    @classmethod
+    def resolve_threads(
+        cls, args: argparse.Namespace, config: dict | None = None,
+        env_per_tool: str | None = None,
+    ) -> int:
+        """Resolve thread count: flag > $..._THREADS > $MYCLI_THREADS >
+        config default_threads > 1. Clamped to >= 1."""
+        n = cls._resolve_int(
+            getattr(args, "threads", None), env_per_tool, "MYCLI_THREADS",
+            config, "default_threads", 1,
+        )
+        return max(1, n)

@@ -31,8 +31,8 @@ class TestCreateBaseParser:
         assert args.verbose is False
         assert args.dry_run is False
         assert args.force is False
-        assert args.limit == 10
-        assert args.threads == 1
+        assert args.limit is None      # resolved later: env/config/default 10
+        assert args.threads is None   # resolved later: env/config/default 1
         assert args.timeout == 30.0
 
     def test_format_choices(self):
