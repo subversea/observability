@@ -19,6 +19,7 @@ dev = ["pytest>=7.0"]
 [project.scripts]
 alert-manager = "mycli.tools.alert_manager:main"
 opensearch-query = "mycli.tools.opensearch_query:main"
+loki-query = "mycli.tools.loki_query:main"
 opentelemetry-query = "mycli.tools.opentelemetry_query:main"
 
 [tool.setuptools.packages.find]
