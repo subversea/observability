@@ -207,6 +207,15 @@ class TestPayloadBuilding:
         assert payload["name"] == "test-alert"
         assert payload["enabled"] is True
         assert payload["indices"] == ["logs-*"]
+        # The search input must carry the index and the parsed trigger query
+        assert payload["inputs"] == [
+            {
+                "search": {
+                    "indices": ["logs-*"],
+                    "query": {"size": 0, "query": {"match_all": {}}},
+                }
+            }
+        ]
         assert payload["schedule"]["period"]["interval"] == 5
         assert payload["schedule"]["period"]["unit"] == "MINUTES"
         assert payload["description"] == "Test desc"
@@ -254,3 +263,37 @@ class TestPayloadBuilding:
         }
         payload = mgr._build_monitor_payload(manifest, {})
         assert payload["indices"] == []
+        assert payload["inputs"][0]["search"]["indices"] == []
+
+    def test_build_payload_multi_trigger_input(self):
+        """With multiple triggers, the search input uses the last trigger's query."""
+        mgr = AlertManager()
+        manifest = {
+            "name": "test-alert",
+            "index": "logs-*",
+            "schedule": {"interval": 5, "unit": "minutes"},
+            "triggers": [
+                {
+                    "name": "t1",
+                    "severity": "1",
+                    "threshold": 10,
+                    "operator": "greater_than",
+                    "query": '{"size": 0, "query": {"match": {"cpu": 90}}}',
+                    "notifications": {"channels": []},
+                },
+                {
+                    "name": "t2",
+                    "severity": "2",
+                    "threshold": 70,
+                    "operator": "greater_than",
+                    "query": '{"size": 0, "query": {"match": {"cpu": 70}}}',
+                    "notifications": {"channels": []},
+                },
+            ],
+        }
+        payload = mgr._build_monitor_payload(manifest, {})
+        assert len(payload["triggers"]) == 2
+        assert payload["inputs"][0]["search"]["query"] == {
+            "size": 0,
+            "query": {"match": {"cpu": 70}},
+        }

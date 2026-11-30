@@ -439,6 +439,9 @@ class AlertManager(BaseParser):
         index = manifest.get("index")
 
         triggers = []
+        # A monitor runs one search input shared by all triggers; the loop
+        # below leaves this holding the last trigger's parsed query.
+        query_payload: Any = None
         for i, trigger in enumerate(manifest["triggers"]):
             # Parse embedded query string if needed
             raw_query = trigger["query"]
@@ -476,6 +479,16 @@ class AlertManager(BaseParser):
                 }
             },
             "indices": [index] if index else [],
+            # OpenSearch monitors run a single search input shared by all
+            # triggers (each trigger's condition reads ctx.results[0]).
+            "inputs": [
+                {
+                    "search": {
+                        "indices": [index] if index else [],
+                        "query": query_payload or {},
+                    }
+                }
+            ],
             "triggers": triggers,
         }
 
