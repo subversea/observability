@@ -1,0 +1,5 @@
+[default]
+endpoint = "https://opensearch.example.com:9200"
+username = "admin"
+password = "secret"
+ca_cert = "/etc/ssl/certs/homelab-ca.pem"        # optional custom CA bundle

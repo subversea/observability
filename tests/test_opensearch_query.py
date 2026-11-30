@@ -316,3 +316,16 @@ def test_pit_sort_tiebreaker(tool):
     # Already tie-broken -> untouched.
     body = {"sort": [{"timestamp": "desc"}, {"_shard_doc": "asc"}]}
     assert tool._pit_sort(body) == [{"timestamp": "desc"}, {"_shard_doc": "asc"}]
+
+def test_request_kwargs_mtls_and_ca_bundle(tool):
+    creds = {
+        "client_cert": "/tmp/client.crt",
+        "client_key": "/tmp/client.key",
+        "ca_cert": "/tmp/ca.pem",
+        "bearer_token": "tok-123",
+    }
+    kw = tool._request_kwargs(creds, config={}, timeout=15.0)
+    assert kw["cert"] == ("/tmp/client.crt", "/tmp/client.key")
+    assert kw["verify"] == "/tmp/ca.pem"
+    assert kw["headers"] == {"Authorization": "Bearer tok-123"}
+    assert kw["timeout"] == 15.0

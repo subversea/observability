@@ -420,20 +420,38 @@ class OpenSearchQuery(BaseParser):
     # ------------------------------------------------------------------ #
 
     def _request_kwargs(
-        self, creds: dict[str, Any], verify: bool, timeout: float
+        self, creds: dict[str, Any], config: dict[str, Any], timeout: float
     ) -> dict[str, Any]:
-        if not verify:
-            import urllib3
+        # CA bundle path (str) overrides boolean verify_certs
+        ca_cert = creds.get("ca_cert") or config.get("ca_cert")
+        verify: bool | str = ca_cert if ca_cert else bool(config.get("verify_certs", False))
 
+        if verify is False:
+            import urllib3
             urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
         kwargs: dict[str, Any] = {"verify": verify, "timeout": timeout}
+
+        # Client certificate auth (mTLS)
+        client_cert = creds.get("client_cert")
+        client_key = creds.get("client_key")
+        if client_cert and client_key:
+            kwargs["cert"] = (client_cert, client_key)
+        elif client_cert:  # combined PEM containing cert + private key
+            kwargs["cert"] = client_cert
+
+        # Basic / API Key / Bearer auth (can coexist with mTLS if proxy requires both)
         username = creds.get("username")
         password = creds.get("password")
         api_key = creds.get("api_key")
+        bearer_token = creds.get("bearer_token") or creds.get("token")
         if username and password:
             kwargs["auth"] = (username, password)
         elif api_key:
             kwargs["headers"] = {"Authorization": f"ApiKey {api_key}"}
+        elif bearer_token:
+            kwargs["headers"] = {"Authorization": f"Bearer {bearer_token}"}
+
         return kwargs
 
     def _do_search(
@@ -627,8 +645,7 @@ class OpenSearchQuery(BaseParser):
             print("ERROR: No endpoint configured. Set endpoint in config or --host.", file=sys.stderr)
             return 1
 
-        verify = bool(config.get("verify_certs", False))
-        kwargs = self._request_kwargs(creds, verify=verify, timeout=args.timeout)
+        kwargs = self._request_kwargs(creds, config=config, timeout=args.timeout)
 
         base = host.rstrip("/")
         limit = self.resolve_limit(args, config, env_per_tool="OPENSEARCH_LIMIT")

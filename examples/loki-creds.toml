@@ -1,0 +1,5 @@
+[mtls-prod]
+endpoint = "https://loki.example.com:9200"
+client_cert = "/etc/ssl/private/client.crt"
+client_key = "/etc/ssl/private/client.key"
+ca_cert = "/etc/ssl/certs/homelab-ca.pem"
