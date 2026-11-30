@@ -14,7 +14,7 @@ import requests
 pytestmark = pytest.mark.live
 
 ENDPOINT = os.environ.get(
-    "MYCLI_LIVE_ENDPOINT", "https://opensearch.portland.lan:9200")
+    "MYCLI_LIVE_ENDPOINT", "https://localhost:9200")
 INDEX = os.environ.get("MYCLI_LIVE_INDEX", "nginx*")
 CREDS = os.path.expanduser("~/.config/mycli/opensearch-creds.toml")
 

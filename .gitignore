@@ -2,7 +2,7 @@
 ._*
 
 # Ad-hoc log-export test data
-day.csv
+*.csv
 
 # Python
 __pycache__/
@@ -12,6 +12,8 @@ __pycache__/
 dist/
 build/
 .eggs/
+.pytest_cache/
+.env
 
 # VCS
 .git/

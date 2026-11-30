@@ -14,7 +14,7 @@
 
 ### 2.2 Base Configuration Schema (`alert-manager.toml`)
 ```toml
-endpoint = "https://opensearch.portland.lan:9200"
+endpoint = "https://opensearch.example.com:9200"
 verify_certs = false
 default_index = "pve-logs-*"
 ```

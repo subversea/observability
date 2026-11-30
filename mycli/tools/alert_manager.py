@@ -26,7 +26,7 @@ Usage
 Configuration
 -------------
     # ~/.config/mycli/alert-manager.toml
-    endpoint = "https://opensearch.portland.lan:9200"
+    endpoint = "https://opensearch.example.com:9200"
     verify_certs = false
     default_index = "pve-logs-*"
     force_mode = "create"   # "create" (default, safe) or "update" (skip confirmations)
