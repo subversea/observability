@@ -4,11 +4,7 @@ Shared CLI tool library and tool implementations. One `BaseParser` gives every
 tool the same flags, profile-based config/credentials, and output formats;
 each tool is a small module with a console entry point.
 
-<!--
-  After pushing to GitHub, replace the "Testing" note below with a live badge:
-
   [![CI](https://github.com/<owner>/mycli/actions/workflows/ci.yml/badge.svg)](https://github.com/<owner>/mycli/actions/workflows/ci.yml)
--->
 
 ## Tools
 
