@@ -142,7 +142,18 @@ class BaseParser:
         pass
 
     def parse(self, args: list[str] | None = None) -> argparse.Namespace:
-        return self.parser.parse_args(args)
+        raw = sys.argv[1:] if args is None else list(args)
+        norm: list[str] = []
+        i = 0
+        while i < len(raw):
+            tok = raw[i]
+            if tok in ("--since", "--until", "--sort") and i + 1 < len(raw) and raw[i + 1].startswith("-"):
+                norm.append(f"{tok}={raw[i + 1]}")
+                i += 2
+            else:
+                norm.append(tok)
+                i += 1
+        return self.parser.parse_args(norm)
 
     def run(self, args: argparse.Namespace) -> int:
         """Override in a subclass with the tool's main logic."""
