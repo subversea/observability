@@ -6,7 +6,6 @@ Targets the nginx-* index used during development.
 
 import json
 import os
-import tomllib
 
 import pytest
 import requests
